@@ -8,10 +8,14 @@ load_dotenv()
 def _build_database_uri() -> str:
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
+        if os.environ.get("VERCEL"):
+            return "sqlite:////tmp/pricewise.db"
         return "sqlite:///pricewise.db"
     if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
-    if url.startswith("postgresql://") and "sslmode=" not in url:
+        url = url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    if url.startswith(("postgresql://", "postgresql+")) and "sslmode=" not in url:
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}sslmode=require"
     return url
