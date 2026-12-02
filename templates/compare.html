@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}PriceWise – Side-by-Side Store Comparison{% endblock %}
+
+{% block nav_search %}
+<form action="{{ url_for('search') }}" method="GET" class="nav-search-form">
+    <div class="nav-search-box">
+        <button type="submit" class="nav-search-icon-btn" aria-label="Search">
+            <i class="bi bi-search"></i>
+        </button>
+        <input type="text" name="q" class="nav-search-input" value="{{ query }}" placeholder="Search for Products, Brands and More" required>
+    </div>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header & 2-Store Input Form -->
+    <div class="compare-header-card mb-4">
+        <div class="text-center mb-3">
+            <h3 class="fw-bold mb-1"><i class="bi bi-layout-split text-primary me-2"></i>2-Store Side-by-Side Comparison</h3>
+            <p class="text-muted mb-0">Enter a product and any two store names or websites (e.g., Amazon, Flipkart, Croma, myntra.com) to compare them side by side.</p>
+        </div>
+
+        <form action="{{ url_for('compare') }}" method="GET" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold small">Product Name</label>
+                <input type="text" name="q" class="form-control" value="{{ query }}" placeholder="e.g. Samsung Galaxy S23, iPhone 15..." required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">Store / Website 1 (Left)</label>
+                <input type="text" name="store1" class="form-control" list="storeSuggestions" value="{{ store1 }}" placeholder="e.g. Amazon or amazon.in" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">Store / Website 2 (Right)</label>
+                <input type="text" name="store2" class="form-control" list="storeSuggestions" value="{{ store2 }}" placeholder="e.g. Flipkart or flipkart.com" required>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="submit" class="btn btn-primary fw-semibold">Go</button>
+            </div>
+        </form>
+
+        <datalist id="storeSuggestions">
+            <option value="Amazon"></option>
+            <option value="Flipkart"></option>
+            <option value="Croma"></option>
+            <option value="Reliance Digital"></option>
+            <option value="Myntra"></option>
+            <option value="Tata CLiQ"></option>
+            <option value="Ajio"></option>
+            <option value="Nykaa"></option>
+            <option value="JioMart"></option>
+            <option value="Snapdeal"></option>
+            <option value="Vijay Sales"></option>
+        </datalist>
+    </div>
+
+    {% if run_compare %}
+    <!-- Winner / Savings Banner -->
+    {% if winner == 'left' %}
+    <div class="alert alert-success text-center fw-semibold mb-4">
+        🏆 <strong>{{ store1 }}</strong> offers the better deal on "<strong>{{ query }}</strong>" — you save <strong>₹{{ "{:,.0f}".format(savings) }}</strong> compared to {{ store2 }}!
+    </div>
+    {% elif winner == 'right' %}
+    <div class="alert alert-success text-center fw-semibold mb-4">
+        🏆 <strong>{{ store2 }}</strong> offers the better deal on "<strong>{{ query }}</strong>" — you save <strong>₹{{ "{:,.0f}".format(savings) }}</strong> compared to {{ store1 }}!
+    </div>
+    {% elif winner == 'tie' %}
+    <div class="alert alert-info text-center fw-semibold mb-4">
+        🤝 Both <strong>{{ store1 }}</strong> and <strong>{{ store2 }}</strong> list the same price! Compare ratings, offers, and delivery below.
+    </div>
+    {% elif not left_exact or not right_exact %}
+    <div class="alert alert-warning text-center mb-4">
+        ⚠️ Exact match was not found on
+        {% if not left_exact and not right_exact %}<strong>{{ store1 }}</strong> or <strong>{{ store2 }}</strong>{% elif not left_exact %}<strong>{{ store1 }}</strong>{% else %}<strong>{{ store2 }}</strong>{% endif %}
+        — showing closest items below (not comparing prices across different models).
+    </div>
+    {% endif %}
+
+    <!-- ============ SPLIT SCREEN: 2 EQUAL HALVES ============ -->
+    <div class="row g-4 compare-split-row mb-4">
+        <!-- LEFT HALF: STORE 1 -->
+        <div class="col-md-6 compare-half-left">
+            <div class="compare-pane h-100">
+                <div class="compare-pane-header">
+                    <span class="fw-bold fs-5">{{ store1 }}</span>
+                    {% if winner == 'left' %}
+                    <span class="best-deal-badge">🏆 Best Price</span>
+                    {% elif left_exact %}
+                    <span class="badge bg-primary-subtle text-primary">Exact Match</span>
+                    {% elif left_results %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis">Closest Match</span>
+                    {% endif %}
+                </div>
+
+                {% if left_results %}
+                    {% for p in left_results %}
+                    {% set go_url = p.direct_url or url_for('go_product', store=p.store, name=p.name, fallback=p.url) %}
+                    <div class="compare-product-box {% if not loop.last %}mb-3{% endif %}">
+                        <div class="d-flex gap-3 align-items-start">
+                            <a href="{{ go_url }}" target="_blank" rel="noopener" class="cart-item-img-wrap">
+                                {% if p.image %}
+                                <img src="{{ p.image }}" alt="{{ p.name }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="cart-img-placeholder" style="display:none;">📦</div>
+                                {% else %}
+                                <div class="cart-img-placeholder">📦</div>
+                                {% endif %}
+                            </a>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                    <span class="store-badge other">{{ p.store }}</span>
+                                    {% if p.discount %}<span class="discount-badge ms-0">{{ p.discount }}</span>{% endif %}
+                                </div>
+                                <h6 class="fw-bold mb-1">
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="text-dark text-decoration-none">{{ p.name }}</a>
+                                </h6>
+                                <p class="product-desc mb-2">
+                                    {% if p.description %}
+                                        {{ p.description[:120] }}{% if p.description|length > 120 %}...{% endif %}
+                                    {% else %}
+                                        Check full specifications and offers on {{ p.store }}.
+                                    {% endif %}
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="read-more-link">Read more →</a>
+                                </p>
+                                <div class="d-flex align-items-baseline gap-2 mb-1">
+                                    <span class="product-price" style="font-size:1.35rem;">{{ p.price_display }}</span>
+                                    {% if p.original_price %}<span class="text-muted text-decoration-line-through small">{{ p.original_price }}</span>{% endif %}
+                                </div>
+                                {% if p.offer %}
+                                <div class="offer-tag mb-2"><i class="bi bi-tag-fill me-1"></i>{{ p.offer }}</div>
+                                {% endif %}
+                                <div class="d-flex justify-content-between align-items-center small mb-2">
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="rating-link">
+                                        {% if p.rating %}⭐ {{ p.rating }} / 5{% if p.rating_count %} ({{ p.rating_count }}){% endif %}{% else %}⭐ N/A (Reviews){% endif %}
+                                    </a>
+                                    <span class="{% if p.availability == 'In Stock' %}stock-in{% elif p.availability == 'Limited Stock' %}stock-limited{% else %}stock-out{% endif %}">{{ p.availability }}</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-warning btn-sm fw-semibold btn-add-cart"
+                                            data-name="{{ p.name }}" data-price="{{ p.price }}" data-price-display="{{ p.price_display }}"
+                                            data-store="{{ p.store }}" data-url="{{ go_url }}" data-image="{{ p.image }}" data-rating="{{ p.rating or 0 }}">
+                                        <i class="bi bi-cart-plus"></i> Add to Cart
+                                    </button>
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm flex-grow-1">
+                                        View on {{ p.store }} →
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        No matching product found on <strong>{{ store1 }}</strong> for "{{ query }}".
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- RIGHT HALF: STORE 2 -->
+        <div class="col-md-6 compare-half-right">
+            <div class="compare-pane h-100">
+                <div class="compare-pane-header">
+                    <span class="fw-bold fs-5">{{ store2 }}</span>
+                    {% if winner == 'right' %}
+                    <span class="best-deal-badge">🏆 Best Price</span>
+                    {% elif right_exact %}
+                    <span class="badge bg-primary-subtle text-primary">Exact Match</span>
+                    {% elif right_results %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis">Closest Match</span>
+                    {% endif %}
+                </div>
+
+                {% if right_results %}
+                    {% for p in right_results %}
+                    {% set go_url = p.direct_url or url_for('go_product', store=p.store, name=p.name, fallback=p.url) %}
+                    <div class="compare-product-box {% if not loop.last %}mb-3{% endif %}">
+                        <div class="d-flex gap-3 align-items-start">
+                            <a href="{{ go_url }}" target="_blank" rel="noopener" class="cart-item-img-wrap">
+                                {% if p.image %}
+                                <img src="{{ p.image }}" alt="{{ p.name }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="cart-img-placeholder" style="display:none;">📦</div>
+                                {% else %}
+                                <div class="cart-img-placeholder">📦</div>
+                                {% endif %}
+                            </a>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                    <span class="store-badge other">{{ p.store }}</span>
+                                    {% if p.discount %}<span class="discount-badge ms-0">{{ p.discount }}</span>{% endif %}
+                                </div>
+                                <h6 class="fw-bold mb-1">
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="text-dark text-decoration-none">{{ p.name }}</a>
+                                </h6>
+                                <p class="product-desc mb-2">
+                                    {% if p.description %}
+                                        {{ p.description[:120] }}{% if p.description|length > 120 %}...{% endif %}
+                                    {% else %}
+                                        Check full specifications and offers on {{ p.store }}.
+                                    {% endif %}
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="read-more-link">Read more →</a>
+                                </p>
+                                <div class="d-flex align-items-baseline gap-2 mb-1">
+                                    <span class="product-price" style="font-size:1.35rem;">{{ p.price_display }}</span>
+                                    {% if p.original_price %}<span class="text-muted text-decoration-line-through small">{{ p.original_price }}</span>{% endif %}
+                                </div>
+                                {% if p.offer %}
+                                <div class="offer-tag mb-2"><i class="bi bi-tag-fill me-1"></i>{{ p.offer }}</div>
+                                {% endif %}
+                                <div class="d-flex justify-content-between align-items-center small mb-2">
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="rating-link">
+                                        {% if p.rating %}⭐ {{ p.rating }} / 5{% if p.rating_count %} ({{ p.rating_count }}){% endif %}{% else %}⭐ N/A (Reviews){% endif %}
+                                    </a>
+                                    <span class="{% if p.availability == 'In Stock' %}stock-in{% elif p.availability == 'Limited Stock' %}stock-limited{% else %}stock-out{% endif %}">{{ p.availability }}</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-warning btn-sm fw-semibold btn-add-cart"
+                                            data-name="{{ p.name }}" data-price="{{ p.price }}" data-price-display="{{ p.price_display }}"
+                                            data-store="{{ p.store }}" data-url="{{ go_url }}" data-image="{{ p.image }}" data-rating="{{ p.rating or 0 }}">
+                                        <i class="bi bi-cart-plus"></i> Add to Cart
+                                    </button>
+                                    <a href="{{ go_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm flex-grow-1">
+                                        View on {{ p.store }} →
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        No matching product found on <strong>{{ store2 }}</strong> for "{{ query }}".
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Side-by-Side Detail Matrix -->
+    {% if left_top or right_top %}
+    <div class="compare-header-card">
+        <h6 class="fw-bold mb-3"><i class="bi bi-table me-2 text-primary"></i>Quick Side-by-Side Summary</h6>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:20%;">Detail</th>
+                        <th style="width:40%;">{{ store1 }}</th>
+                        <th style="width:40%;">{{ store2 }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-semibold">Product</td>
+                        <td>{{ left_top.name if left_top else 'Not found' }}</td>
+                        <td>{{ right_top.name if right_top else 'Not found' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-semibold">Price</td>
+                        <td class="fw-bold text-success">{{ left_top.price_display if left_top else '—' }}</td>
+                        <td class="fw-bold text-success">{{ right_top.price_display if right_top else '—' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-semibold">Discount / Offers</td>
+                        <td>{{ (left_top.discount ~ ' ' ~ left_top.offer)|trim if left_top and (left_top.discount or left_top.offer) else 'Check store page' }}</td>
+                        <td>{{ (right_top.discount ~ ' ' ~ right_top.offer)|trim if right_top and (right_top.discount or right_top.offer) else 'Check store page' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-semibold">Rating</td>
+                        <td>{{ ('⭐ ' ~ left_top.rating ~ ' / 5') if left_top and left_top.rating else 'N/A' }}</td>
+                        <td>{{ ('⭐ ' ~ right_top.rating ~ ' / 5') if right_top and right_top.rating else 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-semibold">Availability</td>
+                        <td>{{ left_top.availability if left_top else '—' }}</td>
+                        <td>{{ right_top.availability if right_top else '—' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/venv/bin/python",
+  "python.analysis.extraPaths": ["${workspaceFolder}"],
+  "python.analysis.exclude": [
+    "**/venv/**",
+    "**/__pycache__/**",
+    "**/instance/**"
+  ],
+  "files.watcherExclude": {
+    "**/venv/**": true,
+    "**/__pycache__/**": true,
+    "**/instance/**": true
+  },
+  "search.exclude": {
+    "**/venv/**": true,
+    "**/__pycache__/**": true,
+    "**/instance/**": true
+  },
+  "html.validate.scripts": false,
+  "html.validate.styles": false
+}

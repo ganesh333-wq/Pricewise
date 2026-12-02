@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}PriceWise – Related Products for "{{ query }}"{% endblock %}
+
+{% block nav_links %}
+<ul class="navbar-nav ms-lg-3 me-lg-2">
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('compare', q=query) }}">Compare</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('search', cat='for-you') }}">Trending Deals</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}#categoryStrip">Categories</a></li>
+</ul>
+{% endblock %}
+
+{% block nav_search %}
+<form action="{{ url_for('search') }}" method="GET" class="nav-search-form">
+    <div class="nav-search-box">
+        <button type="submit" class="nav-search-icon-btn" aria-label="Search">
+            <i class="bi bi-search"></i>
+        </button>
+        <input type="text" name="q" class="nav-search-input" value="{{ query }}" placeholder="Search for Products, Brands and More" required>
+    </div>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Back button -->
+    <a href="{{ url_for('search', q=query) }}" class="btn btn-outline-secondary mb-3">← Back to Main Results</a>
+
+    <h3 class="fw-bold mb-1">Related Products for "{{ query }}"</h3>
+    <p class="text-muted mb-4">Showing {{ start_num }}–{{ end_num }} of {{ total }} related results</p>
+
+    <!-- Related Products Grid -->
+    <div class="row g-4 mb-4">
+        {% for p in products %}
+        <div class="col-md-4">
+            <div class="related-card">
+                {% set product_go_url = p.direct_url or url_for('go_product', store=p.store, name=p.name, fallback=p.url) %}
+
+                <!-- Image -->
+                <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="text-decoration-none">
+                    {% if p.image %}
+                    <img src="{{ p.image }}" alt="{{ p.name }}" class="card-img"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="card-img-placeholder" style="display:none;">📦</div>
+                    {% else %}
+                    <div class="card-img-placeholder">📦</div>
+                    {% endif %}
+                </a>
+
+                <!-- Body -->
+                <div class="card-body-inner">
+                    <span class="related-label">Related • {{ p.store }}</span>
+                    <div class="fw-bold mb-1" style="font-size:0.93rem;">
+                        <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="text-dark text-decoration-none">
+                            {{ p.name }}
+                        </a>
+                    </div>
+                    <p class="product-desc" style="font-size:0.78rem; margin-bottom:6px;">
+                        {% if p.description %}
+                            {{ p.description[:85] }}{% if p.description|length > 85 %}...{% endif %}
+                        {% else %}
+                            View full details and specifications on {{ p.store }}.
+                        {% endif %}
+                        <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="read-more-link">Read more →</a>
+                    </p>
+                    <div class="product-price" style="font-size:1.2rem;">{{ p.price_display }}</div>
+                    <div class="meta-row" style="margin:4px 0 8px;">
+                        <span class="rating-text">
+                            <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="rating-link" title="View reviews on {{ p.store }}">
+                                {% if p.rating %}
+                                ⭐ {{ p.rating }}{% if p.rating_count %} ({{ p.rating_count }}){% endif %}
+                                {% else %}
+                                ⭐ N/A (Reviews)
+                                {% endif %}
+                            </a>
+                        </span>
+                        <span class="{% if p.availability == 'In Stock' %}stock-in{% elif p.availability == 'Limited Stock' %}stock-limited{% else %}stock-out{% endif %}" style="font-size:0.82rem;">
+                            {{ p.availability }}
+                        </span>
+                    </div>
+                    <div class="d-flex gap-2 mt-auto">
+                        <button type="button"
+                                class="btn btn-warning text-dark fw-semibold btn-sm btn-add-cart flex-shrink-0"
+                                data-name="{{ p.name }}"
+                                data-price="{{ p.price }}"
+                                data-price-display="{{ p.price_display }}"
+                                data-store="{{ p.store }}"
+                                data-url="{{ product_go_url }}"
+                                data-image="{{ p.image }}"
+                                data-rating="{{ p.rating or 0 }}">
+                            <i class="bi bi-cart-plus"></i> Add
+                        </button>
+                        <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm flex-grow-1">
+                            View on Store →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <nav class="d-flex justify-content-center mb-3">
+        <ul class="pagination">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('related', page=page-1) }}">← Prev</a>
+            </li>
+            {% for p_num in range(1, total_pages + 1) %}
+            <li class="page-item {% if p_num == page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('related', page=p_num) }}">{{ p_num }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('related', page=page+1) }}">Next →</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center text-muted">Showing {{ start_num }}–{{ end_num }} of {{ total }} related results</p>
+    {% endif %}
+</div>
+{% endblock %}

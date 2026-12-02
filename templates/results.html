@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}PriceWise – Search Results for "{{ query }}"{% endblock %}
+
+{% block nav_links %}
+<ul class="navbar-nav ms-lg-3 me-lg-2">
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('compare', q=query) }}">Compare</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('search', cat='for-you') }}">Top Deals</a></li>
+    <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}#categoryStrip">Categories</a></li>
+</ul>
+{% endblock %}
+
+{% block nav_search %}
+<form action="{{ url_for('search') }}" method="GET" class="nav-search-form">
+    <div class="nav-search-box">
+        <button type="submit" class="nav-search-icon-btn" aria-label="Search">
+            <i class="bi bi-search"></i>
+        </button>
+        <input type="text" name="q" class="nav-search-input" value="{{ query }}" placeholder="Search for Products, Brands and More" required>
+    </div>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    {% if products %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <p class="text-muted mb-0" id="resultsCountText">
+            Showing <strong id="visibleCount">{{ products|length }}</strong> of {{ products|length }} results for "<strong>{{ query }}</strong>"
+        </p>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" id="toggleFiltersBtn">
+                <i class="bi bi-sliders me-1"></i>Hide Filters
+            </button>
+            <a href="{{ url_for('compare', q=query) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-layout-split me-1"></i>Compare 2 Stores →
+            </a>
+        </div>
+    </div>
+
+    {% if active_cat %}
+    <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+        <a href="{{ url_for('search', cat=active_cat.slug) }}"
+           class="sub-chip text-decoration-none {% if query == active_cat.label or not request.args.get('q') %}active{% endif %}">
+            {{ active_cat.subs[0] }}
+        </a>
+        {% for sub in active_cat.subs[1:] %}
+        <a href="{{ url_for('search', cat=active_cat.slug, q=sub) }}"
+           class="sub-chip text-decoration-none {% if request.args.get('q') == sub %}active{% endif %}">
+            {{ sub }}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row g-4 mb-4">
+        <!-- ============ LEFT FILTERS SIDEBAR (Flipkart / Amazon Style) ============ -->
+        <aside class="col-lg-3" id="filterColumn">
+            <div class="filter-sidebar" id="resultsFilterSidebar">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-funnel me-1 text-primary"></i>Filters</h6>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="clearFiltersBtn">Clear All</button>
+                </div>
+
+                <!-- Smart Category-Aware Filters (Brand, RAM, ROM, Color, Size, etc.) -->
+                <div id="smartFiltersContainer"></div>
+
+                <!-- Store Filter -->
+                <div class="filter-group">
+                    <div class="filter-title">Store</div>
+                    <div id="storeFilterList" class="d-flex flex-column gap-1"></div>
+                </div>
+
+                <!-- Price Range Filter -->
+                <div class="filter-group">
+                    <div class="filter-title">Price Range (₹)</div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <input type="number" id="minPriceInput" class="form-control form-control-sm" placeholder="Min ₹" min="0">
+                        <span class="text-muted">to</span>
+                        <input type="number" id="maxPriceInput" class="form-control form-control-sm" placeholder="Max ₹" min="0">
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="price-preset-btn" data-min="" data-max="1000">Under ₹1k</button>
+                        <button type="button" class="price-preset-btn" data-min="1000" data-max="10000">₹1k–₹10k</button>
+                        <button type="button" class="price-preset-btn" data-min="10000" data-max="30000">₹10k–₹30k</button>
+                        <button type="button" class="price-preset-btn" data-min="30000" data-max="">₹30k+</button>
+                    </div>
+                </div>
+
+                <!-- Customer Rating Filter -->
+                <div class="filter-group">
+                    <div class="filter-title">Customer Rating</div>
+                    <div class="form-check">
+                        <input class="form-check-input rating-filter" type="radio" name="ratingFilter" id="rateAll" value="0" checked>
+                        <label class="form-check-label small" for="rateAll">All Ratings</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input rating-filter" type="radio" name="ratingFilter" id="rate4" value="4">
+                        <label class="form-check-label small" for="rate4">4★ & above</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input rating-filter" type="radio" name="ratingFilter" id="rate3" value="3">
+                        <label class="form-check-label small" for="rate3">3★ & above</label>
+                    </div>
+                </div>
+
+                <!-- Availability & Offers Filter -->
+                <div class="filter-group mb-0 pb-0 border-0">
+                    <div class="filter-title">Availability & Deals</div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="inStockOnly">
+                        <label class="form-check-label small" for="inStockOnly">In Stock Only</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="discountOnly">
+                        <label class="form-check-label small" for="discountOnly">Offers / Discounts Only</label>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ============ RIGHT RESULTS + SORT BAR ============ -->
+        <div class="col-lg-9" id="resultsColumn">
+            <!-- Sort Bar -->
+            <div class="sort-bar mb-3">
+                <span class="small fw-semibold text-muted me-2">Sort By:</span>
+                <button type="button" class="sort-btn active" data-sort="relevance">Best Deal / Relevance</button>
+                <button type="button" class="sort-btn" data-sort="price_asc">Price -- Low to High</button>
+                <button type="button" class="sort-btn" data-sort="price_desc">Price -- High to Low</button>
+                <button type="button" class="sort-btn" data-sort="rating_desc">Rating -- High to Low</button>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="row g-4" id="resultsGrid" data-query="{{ query }}">
+                {% for p in products %}
+                <div class="col-md-6 col-xl-4 product-col"
+                     data-order="{{ loop.index0 }}"
+                     data-store="{{ p.store }}"
+                     data-price="{{ p.price or 0 }}"
+                     data-rating="{{ p.rating or 0 }}"
+                     data-availability="{{ p.availability }}"
+                     data-has-offer="{{ '1' if (p.discount or p.offer) else '0' }}"
+                     data-text="{{ (p.name ~ ' ' ~ (p.description or ''))|e }}">
+                    <div class="product-card">
+                        <!-- Store badge + best deal -->
+                        <div class="mb-1 d-flex flex-wrap align-items-center gap-1">
+                            {% set sl = p.store|lower %}
+                            {% if 'amazon' in sl %}
+                            <span class="store-badge amazon">Amazon</span>
+                            {% elif 'flipkart' in sl %}
+                            <span class="store-badge flipkart">Flipkart</span>
+                            {% elif 'croma' in sl %}
+                            <span class="store-badge croma">Croma</span>
+                            {% elif 'reliance' in sl %}
+                            <span class="store-badge reliance">Reliance</span>
+                            {% elif 'myntra' in sl %}
+                            <span class="store-badge myntra">{{ p.store }}</span>
+                            {% elif 'ajio' in sl %}
+                            <span class="store-badge ajio">{{ p.store }}</span>
+                            {% elif 'tatacliq' in sl or 'tata cliq' in sl %}
+                            <span class="store-badge tatacliq">{{ p.store }}</span>
+                            {% elif 'puma' in sl %}
+                            <span class="store-badge puma">{{ p.store }}</span>
+                            {% else %}
+                            <span class="store-badge other">{{ p.store }}</span>
+                            {% endif %}
+
+                            {% if loop.index == 1 %}
+                            <span class="best-deal-badge">🏆 Best Deal</span>
+                            {% endif %}
+                        </div>
+
+                        {% set product_go_url = p.direct_url or url_for('go_product', store=p.store, name=p.name, fallback=p.url) %}
+
+                        <!-- Product image -->
+                        <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="product-img-wrap text-decoration-none">
+                            {% if p.image %}
+                            <img src="{{ p.image }}" alt="{{ p.name }}" class="product-img"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <span class="product-img-placeholder" style="display:none;">📦</span>
+                            {% else %}
+                            <span class="product-img-placeholder">📦</span>
+                            {% endif %}
+                        </a>
+
+                        <!-- Product name -->
+                        <div class="product-name">
+                            <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="text-dark text-decoration-none">
+                                {{ p.name }}
+                            </a>
+                        </div>
+
+                        <!-- Product description + Read more -->
+                        <p class="product-desc">
+                            {% if p.description %}
+                                {{ p.description[:110] }}{% if p.description|length > 110 %}...{% endif %}
+                            {% else %}
+                                Compare price and check full specifications on {{ p.store }}.
+                            {% endif %}
+                            <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="read-more-link">Read more →</a>
+                        </p>
+
+                        <!-- Price + Original Price + Discount -->
+                        <div class="d-flex flex-wrap align-items-baseline gap-2">
+                            <span class="product-price">{{ p.price_display }}</span>
+                            {% if p.original_price %}
+                            <span class="text-muted text-decoration-line-through small">{{ p.original_price }}</span>
+                            {% endif %}
+                            {% if p.discount %}
+                            <span class="discount-badge ms-0">{{ p.discount }}</span>
+                            {% endif %}
+                        </div>
+
+                        {% if p.offer %}
+                        <div class="offer-tag mt-1">
+                            <i class="bi bi-tag-fill me-1"></i>{{ p.offer }}
+                        </div>
+                        {% endif %}
+
+                        <!-- Rating + Stock -->
+                        <div class="meta-row">
+                            <span class="rating-text">
+                                <a href="{{ product_go_url }}" target="_blank" rel="noopener" class="rating-link" title="View reviews on {{ p.store }}">
+                                    {% if p.rating %}
+                                    ⭐ {{ p.rating }} / 5{% if p.rating_count %} ({{ p.rating_count }}){% endif %}
+                                    {% else %}
+                                    ⭐ N/A (View Reviews)
+                                    {% endif %}
+                                </a>
+                            </span>
+                            <span class="{% if p.availability == 'In Stock' %}stock-in{% elif p.availability == 'Limited Stock' %}stock-limited{% else %}stock-out{% endif %}">
+                                {{ p.availability }}
+                            </span>
+                        </div>
+
+                        <!-- CTA -->
+                        <div class="d-flex gap-2 mt-auto">
+                            <button type="button"
+                                    class="btn btn-warning btn-sm text-dark fw-semibold btn-add-cart btn-card-action flex-shrink-0"
+                                    data-name="{{ p.name }}"
+                                    data-price="{{ p.price }}"
+                                    data-price-display="{{ p.price_display }}"
+                                    data-store="{{ p.store }}"
+                                    data-url="{{ product_go_url }}"
+                                    data-image="{{ p.image }}"
+                                    data-rating="{{ p.rating or 0 }}">
+                                <i class="bi bi-cart-plus me-1"></i>Add to Cart
+                            </button>
+                            <a href="{{ product_go_url }}" target="_blank" rel="noopener"
+                               class="btn btn-outline-primary btn-sm btn-card-action btn-view-store flex-grow-1"
+                               title="View on {{ p.store }}">
+                                View on {{ p.store }} →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Empty Filter Notice -->
+            <div id="noFilterMatch" class="text-center py-5 bg-white border rounded-3 mt-3" style="display:none;">
+                <p class="text-muted mb-2">No products match your selected filters.</p>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="resetFiltersInlineBtn">Reset Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related products link -->
+    {% if has_related %}
+    <hr>
+    <div class="text-center mb-5">
+        <p class="text-muted">Also found {{ related_count }} related products</p>
+        <a href="{{ url_for('related') }}" class="btn btn-outline-secondary">View Related Products →</a>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-5">
+        <p class="text-muted fs-5">No results found for "<strong>{{ query }}</strong>"</p>
+        <a href="{{ url_for('home') }}" class="btn btn-primary">Back to Home</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}PriceWise – Profile & API Settings{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <div class="container">
+        <div class="row g-4">
+            <!-- =========== LEFT SIDEBAR =========== -->
+            <div class="col-lg-3 col-md-4">
+                <div class="profile-sidebar">
+                    <div class="profile-avatar">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <h5>{{ current_user.username }}</h5>
+                    <p class="email">{{ current_user.email }}</p>
+                    <span class="account-badge">Student Account</span>
+                    <hr>
+                    <ul class="sidebar-menu">
+                        <li><a href="{{ url_for('profile') }}" class="{% if active_menu == 'api_key' %}active-menu{% endif %}"><i class="bi bi-key me-2"></i>API Key Settings</a></li>
+                        <li><a href="{{ url_for('history') }}"><i class="bi bi-clock-history me-2"></i>Search History</a></li>
+                        <li><a href="{{ url_for('logout') }}" class="text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- =========== RIGHT CONTENT =========== -->
+            <div class="col-lg-9 col-md-8">
+                <div class="profile-content">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-gear me-2"></i>Serper.dev API Configuration & Key Management</h5>
+
+                    <!-- Warning banner -->
+                    <div class="api-warning-box">
+                        <strong>⚠️ API Credits Low / Exhausted?</strong><br>
+                        Paste a new Serper.dev API key below to continue searching.
+                    </div>
+
+                    <!-- Active key display -->
+                    {% if key_active %}
+                    <div class="api-active-key">
+                        <div>
+                            <strong>Active Key:</strong>
+                            <span class="text-muted">{{ masked_key }}</span>
+                        </div>
+                        <span class="badge-connected">Connected</span>
+                    </div>
+                    {% else %}
+                    <div class="api-active-key" style="border-color: #dc3545;">
+                        <div>
+                            <strong>Active Key:</strong>
+                            <span class="text-muted">No key configured</span>
+                        </div>
+                        <span class="badge-connected" style="background: #dc3545;">Not Connected</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- Form -->
+                    <form method="POST" action="{{ url_for('update_key') }}">
+                        <div class="mb-3">
+                            <label for="serperKeyInput" class="form-label fw-semibold">New Serper API Key</label>
+                            <div class="password-wrapper">
+                                <input type="password" class="form-control" id="serperKeyInput" name="serper_key"
+                                       placeholder="Paste your Serper.dev API key here...">
+                                <button type="button" class="toggle-password" data-target="#serperKeyInput">
+                                    <i class="bi bi-eye-slash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save API Key</button>
+                            <button type="button" class="btn btn-outline-secondary" id="testKeyBtn">
+                                <i class="bi bi-wifi me-1"></i>Test Connection
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="testResult" class="mt-3"></div>
+
+                    <!-- Quick Guide -->
+                    <div class="quick-guide">
+                        <h6>📖 Quick Guide</h6>
+                        <p>1. Go to <strong>serper.dev</strong> → 2. Sign up & copy your <strong>API Key</strong> → 3. Paste & Save here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

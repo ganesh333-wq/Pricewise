@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}PriceWise – Login{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <!-- Tabs -->
+        <div class="auth-tabs">
+            <a href="{{ url_for('login_page') }}" class="{% if active_tab == 'login' %}active{% endif %}">Login</a>
+            <a href="{{ url_for('login_page', tab='register') }}" class="{% if active_tab == 'register' %}active{% endif %}">Register</a>
+        </div>
+
+        <div class="auth-body">
+            {% if active_tab != 'register' %}
+            <!-- =========== LOGIN FORM =========== -->
+            <div class="auth-icon">
+                <i class="bi bi-currency-dollar"></i>
+            </div>
+            <h4>Welcome Back to PriceWise</h4>
+            <p class="subtitle">Sign in to manage your searches & RapidAPI settings</p>
+
+            <form method="POST" action="{{ url_for('do_login') }}">
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email or Username</label>
+                    <input type="text" class="form-control" id="email" name="email" placeholder="sakshi@example.com" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="••••••••" required>
+                        <button type="button" class="toggle-password" data-target="#password">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="remember_me" id="remember_me">
+                        <label class="form-check-label" for="remember_me">Remember me</label>
+                    </div>
+                    <a href="#" class="text-primary text-decoration-none" style="font-size:0.9rem;">Forgot password?</a>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign In</button>
+            </form>
+            <p class="text-center mt-3 mb-0" style="font-size:0.93rem;">
+                Don't have an account? <a href="{{ url_for('login_page', tab='register') }}" class="text-primary text-decoration-none fw-semibold">Register here</a>
+            </p>
+
+            {% else %}
+            <!-- =========== REGISTER FORM =========== -->
+            <div class="auth-icon">
+                <i class="bi bi-person-plus"></i>
+            </div>
+            <h4>Create Your Account</h4>
+            <p class="subtitle">Join PriceWise to save searches & manage your API key</p>
+
+            <form method="POST" action="{{ url_for('do_register') }}">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" name="username" placeholder="sakshi_m" required>
+                </div>
+                <div class="mb-3">
+                    <label for="reg_email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="reg_email" name="email" placeholder="sakshi@college.edu" required>
+                </div>
+                <div class="mb-3">
+                    <label for="reg_password" class="form-label">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" class="form-control" id="reg_password" name="password" placeholder="••••••••" required>
+                        <button type="button" class="toggle-password" data-target="#reg_password">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Create Account</button>
+            </form>
+            <p class="text-center mt-3 mb-0" style="font-size:0.93rem;">
+                Already have an account? <a href="{{ url_for('login_page') }}" class="text-primary text-decoration-none fw-semibold">Sign in here</a>
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
